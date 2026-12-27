@@ -4,7 +4,7 @@ try {
   const page = await browser.newPage()
   page.on('pageerror', (err) => console.error(err.message))
   page.on('console', (msg) => console.log(msg.text().slice(0, 170)))
-  await page.goto('http://127.0.0.1:5173/')
+  await page.goto('http://127.0.0.1:5173/control/familia')
   await page.locator('.answer').nth(4).waitFor()
   await page.evaluate(() => document.fonts.ready)
   for (const [width, height] of [

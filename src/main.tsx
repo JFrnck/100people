@@ -5,15 +5,16 @@ import {
   auth,
   canOpenFamily,
   familyControl,
+  familyTV,
   local,
   room,
-  roomPattern,
   useConnection,
   tvURL,
 } from './firebase'
 import { positions, type Action, type Question } from './game'
 import {
   Settings,
+  Smartphone,
   Tv,
   Star,
   LibraryBig,
@@ -110,7 +111,7 @@ function Login() {
         >
           <h2>Mando del juego</h2>
           <p>
-            Sala <b>{room}</b> · Entra con tu cuenta de presentador.
+            Entra con tu correo y contraseña para dirigir el juego.
           </p>
           <label htmlFor="email">Correo</label>
           <input
@@ -142,7 +143,6 @@ function Login() {
           <button className="gold" disabled={signingIn}>
             {signingIn ? 'Entrando…' : 'Entrar al mando'}
           </button>
-          <a href="/control">Cambiar de sala</a>
         </form>
       )}
     </Center>
@@ -177,18 +177,17 @@ function AccessHelp({ user }: { user: User }) {
     <Center>
       <h2>Revisa tu acceso</h2>
       <p>
-        Tu cuenta <strong>{user.email}</strong> no pudo abrir el mando de <b>{room}</b>.
+        Tu cuenta <strong>{user.email}</strong> no pudo abrir el mando.
       </p>
       {room !== 'familia' && (
         <a className="gold" href={familyControl}>
-          Entrar a familia
+          Unirse a familia
         </a>
       )}
-      <p>Si el correo y la sala son correctos, pide al organizador que revise tu acceso.</p>
+      <p>Si el correo es correcto, pide al organizador que revise tu acceso.</p>
       <button className={room === 'familia' ? 'gold' : ''} onClick={logout}>
         Cambiar cuenta
       </button>
-      <a href="/control">Cambiar de sala</a>
       <button onClick={() => location.reload()}>Volver a intentar</button>
     </Center>
   )
@@ -213,7 +212,7 @@ function Control({ user }: { user: User }) {
   }, [b?.round])
   if (denied) return <AccessHelp user={user} />
   if (b === undefined || bank === undefined)
-    return <Center>{online ? 'Cargando preguntas…' : 'Conectando con la sala…'}</Center>
+    return <Center>{online ? 'Cargando preguntas…' : 'Conectando al juego…'}</Center>
   const list = Object.entries(bank).sort(([, a], [, b]) => a.order - b.order)
   const p = game?.privado
   const index = list.findIndex(([id]) => id === p?.key)
@@ -309,9 +308,16 @@ function Control({ user }: { user: User }) {
             <div className="teams">
               {b.scores.map((score, i) => (
                 <section key={i} className={'team t' + i}>
-                  <div>
+                  <button
+                    className="award"
+                    disabled={disabled || !p.last}
+                    aria-label={p.last ? `Dar ${p.last} puntos al equipo ${i + 1}` : `Equipo ${i + 1}`}
+                    onClick={() => send({ type: 'award', team: i })}
+                  />
+                  <div className="team-name" aria-hidden="true">
                     <Trophy />
                     Equipo {i + 1}
+                    {!!p.last && <span>+{p.last}</span>}
                   </div>
                   <div className="counter">
                     <button
@@ -566,9 +572,10 @@ function Control({ user }: { user: User }) {
                     <b>Ocultar</b>.
                   </li>
                   <li>
-                    Para dar puntos, toca <b>+</b> en el equipo, elige la cantidad y pulsa{' '}
-                    <b>Aplicar</b>. Revelar una respuesta no suma puntos.
+                    Toca el nombre del equipo que acertó para sumar los puntos de la última
+                    respuesta revelada. Si te equivocas, toca <b>Deshacer</b> y elige el otro equipo.
                   </li>
+                  <li>Usa <b>+</b> o <b>−</b> para ajustar una cantidad a mano.</li>
                   <li>
                     Si fallan, toca <b>Añadir X</b>. Toca la última X roja para quitarla.
                   </li>
@@ -584,30 +591,6 @@ function Control({ user }: { user: User }) {
             {panel === 'settings' && (
               <>
                 <h2>Ajustes</h2>
-                <label htmlFor="room-code">Código de sala</label>
-                <input
-                  id="room-code"
-                  value={room}
-                  readOnly
-                  onClick={(event) => event.currentTarget.select()}
-                />
-                <button
-                  onClick={async () => {
-                    try {
-                      await navigator.clipboard.writeText(location.origin + '/control/' + room)
-                      copy(true)
-                    } catch {
-                      document.querySelector<HTMLInputElement>('#room-code')?.select()
-                    }
-                  }}
-                >
-                  {copied ? <Check /> : <Copy />}
-                  {copied ? 'Copiado' : 'Copiar enlace del mando'}
-                </button>
-                <p>
-                  Comparte el enlace con quien presenta contigo. También puede escribir el código en{' '}
-                  {location.host}/control.
-                </p>
                 <button onClick={() => open('help')}>Cómo jugar</button>
                 {b && (
                   <>
@@ -688,69 +671,39 @@ function Control({ user }: { user: User }) {
     </div>
   )
 }
-function JoinRoom() {
-  const [error, setError] = useState('')
-  return (
-    <Center>
-      <h2>Entrar al mando</h2>
-      <a className="gold" href={familyControl}>
-        Entrar a familia
-      </a>
-      <form
-        onSubmit={(event) => {
-          event.preventDefault()
-          const input = String(new FormData(event.currentTarget).get('room')).trim()
-          let code = input
-          if (input.includes('/')) {
-            try {
-              const link = new URL(input, location.origin)
-              const match = link.pathname.match(/^\/(?:control|tv)\/([a-zA-Z0-9_-]+)\/?$/)
-              code = link.origin === location.origin && match ? match[1] : ''
-            } catch {
-              code = ''
-            }
-          }
-          if (!roomPattern.test(code)) {
-            setError('Revisa el código o pega el enlace completo del juego.')
-            return
-          }
-          location.replace('/control/' + code)
-        }}
-      >
-        <label htmlFor="room">¿Juegas en otra sala?</label>
-        <input
-          id="room"
-          name="room"
-          placeholder="Pega el código o enlace"
-          autoCapitalize="none"
-          autoCorrect="off"
-          spellCheck={false}
-          required
-        />
-        {error && <p role="alert">{error}</p>}
-        <button>Entrar con código</button>
-      </form>
-    </Center>
-  )
-}
 function App() {
-  if (location.pathname === '/configurar')
+  if (location.pathname === '/')
     return (
       <Center>
-        <h2>Configura tu sala</h2>
-        <a className="gold" href={familyControl}>
-          Abrir mando de familia
-        </a>
-        <p>Crea un identificador y autoriza tu cuenta en Firebase para esta sala.</p>
-        <button
-          className="gold"
-          onClick={() => (location.href = '/control/' + crypto.randomUUID())}
-        >
-          Generar enlace de mando
-        </button>
+        <nav className="welcome" aria-label="Elige cómo entrar">
+          <a className="gold" href={familyControl}>
+            <Smartphone />
+            <span>
+              Entrar al mando
+              <small>Celular del presentador</small>
+            </span>
+            <ArrowRight />
+          </a>
+          <a href={familyTV}>
+            <Tv />
+            <span>
+              Abrir tablero TV
+              <small>Laptop conectada por HDMI</small>
+            </span>
+            <ArrowRight />
+          </a>
+        </nav>
       </Center>
     )
-  if (!room) return <JoinRoom />
+  if (!room)
+    return (
+      <Center>
+        <h2>Mando del juego</h2>
+        <a className="gold" href={familyControl}>
+          Unirse a familia
+        </a>
+      </Center>
+    )
   return location.pathname.startsWith('/tv/') ? <TV /> : <Login />
 }
 createRoot(document.getElementById('root')!).render(<App />)

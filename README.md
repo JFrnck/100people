@@ -24,7 +24,7 @@ El script crea cuentas ficticias locales `mando@ronda.test` e `invitado@ronda.te
 1. Crea un proyecto Firebase y una aplicación web. Habilita Authentication con correo y contraseña, Realtime Database y Hosting. Crea en Authentication una cuenta por presentador. Copia sus UID.
 2. Copia `.env.example` a `.env.local`. Completa los cinco valores de la configuración web, con la URL exacta de la base de datos incluyendo su región. Las variables VITE se incluyen en la compilación. Mantén las credenciales de acceso fuera del proyecto.
 3. Ejecuta `npx firebase login`, `npm run build` y `npx firebase deploy --only database,hosting --project TU_PROYECTO` en el proyecto dedicado a esta aplicación. El despliegue publica las reglas y la carpeta dist.
-4. La raíz abre el mando de `familia`. En Realtime Database crea `roles/familia/UID` con el booleano true para cada presentador autorizado. Para retirar acceso elimina ese permiso. En Ajustes se puede copiar el enlace del mando. En `/control` se puede pegar el enlace o introducir el código de sala. Cada presentador entra con su propia cuenta. Para generar otra sala visita `/configurar`, pulsa **Generar enlace de mando** y autoriza los UID en `roles/SALA/UID` usando el identificador generado.
+4. En la raíz, **Entrar al mando** abre `/control/familia` y **Abrir tablero TV** abre `/tv/familia`. En Realtime Database crea `roles/familia/UID` con el booleano true para cada presentador autorizado. Para retirar acceso elimina ese permiso. En `/control` pulsa **Unirse a familia**. También se puede entrar directamente en `/control/familia` con la cuenta de cada presentador.
 5. Abre el enlace del mando en el iPhone, entra con la cuenta autorizada y crea o elige una pregunta. En **Pantalla TV** copia el enlace /tv/SALA. Solo comparte este último con la laptop. Cualquier persona que lo reciba podrá ver el tablero y conservar las respuestas ya reveladas.
 
 ### Importar ejemplos
@@ -39,7 +39,7 @@ En producción usa una terminal privada con BANK_URL (URL raíz HTTPS de Realtim
 
 ## Partida
 
-Toca Revelar u Ocultar en cualquier orden. El marcador cambia con + o − y Aplicar. Deshacer compensa el último ajuste vigente. Pulsa la última X roja para retirarla. Siguiente ofrece la siguiente pregunta del banco. Reiniciar ronda mantiene los marcadores. Nueva partida pone los dos a cero. Ambas conservan el banco. Las ediciones se reflejan al iniciar una nueva copia de la pregunta.
+Toca Revelar u Ocultar en cualquier orden. Después de revelar una respuesta, toca el nombre o marcador del equipo para sumar sus puntos una vez. Deshacer permite corregir el equipo. Usa + o − y Aplicar para ajustar el total manualmente. Deshacer compensa el último ajuste vigente. Pulsa la última X roja para retirarla. Siguiente ofrece la siguiente pregunta del banco. Reiniciar ronda mantiene los marcadores. Nueva partida pone los dos a cero. Ambas conservan el banco. Las ediciones se reflejan al iniciar una nueva copia de la pregunta.
 
 Los mandos autorizados usan transacciones sobre partidas/SALA. Cada ronda tiene un identificador y cada cambio efectivo una revisión. El historial conserva los últimos 50 identificadores de operación. El tablero lee solo partidas/SALA/publico. La copia de trabajo y el banco requieren permiso de sala. Si se pierde la conexión, espera a recuperar el estado confirmado antes de repetir una acción. Cerrar Safari puede perder una operación pendiente.
 

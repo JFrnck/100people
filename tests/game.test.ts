@@ -22,6 +22,34 @@ function* permutations(list: number[]): Generator<number[]> {
   for (const n of list)
     for (const tail of permutations(list.filter((x) => x !== n))) yield [n, ...tail]
 }
+test('Un toque asigna solo la última respuesta, incluso con dos mandos', () => {
+  const award: Action = { type: 'award', team: 1 }
+  assert.equal(act(first, award), first)
+  let g = act(first, { type: 'show', row: 5 })
+  const rev = g.publico.rev
+  g = act(g, { type: 'show', row: 2 })
+  assert.equal(reduce(g, { id: 'late', expected: 'start', rev, action: award }), g)
+  assert.deepEqual(g.publico.scores, [0, 0])
+  const before = g.publico.rev
+  g = act(g, award)
+  assert.deepEqual(g.publico.scores, [0, 4])
+  assert.equal(g.publico.effect, 'silent')
+  assert.equal(act(g, award), g)
+  assert.equal(reduce(g, { id: 'race', expected: 'start', rev: before, action: { type: 'award', team: 0 } }), g)
+  g = act(g, { type: 'undo', target: g.privado.adjustment!.id })
+  g = act(g, { type: 'award', team: 0 })
+  assert.deepEqual(g.publico.scores, [4, 0])
+  g = act(g, { type: 'show', row: 3 })
+  g = act(g, award)
+  assert.deepEqual(g.publico.scores, [4, 3])
+})
+test('Ocultar, mostrar todas o cambiar de ronda descarta los puntos pendientes', () => {
+  const shown = act(first, { type: 'show', row: 3 })
+  for (const action of [{ type: 'hide', row: 3 }, { type: 'all' }, { type: 'reset' }] as const) {
+    const g = act(shown, action)
+    assert.equal(act(g, { type: 'award', team: 0 }), g)
+  }
+})
 test('120 órdenes sin filtrar respuestas', () => {
   let count = 0
   for (const order of permutations(positions)) {

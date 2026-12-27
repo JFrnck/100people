@@ -30,6 +30,7 @@ export type Action =
   | { type: 'all' }
   | { type: 'strike' | 'remove' }
   | { type: 'show' | 'hide'; row: number }
+  | { type: 'award'; team: number }
   | { type: 'score'; team: number; delta: number }
   | { type: 'undo'; target: string }
   | { type: 'volume'; value: number }
@@ -93,15 +94,18 @@ export function reduce(game: Game | null, op: Operation): Game | null {
           const key = 'r' + n
           if (!positions.includes(n) || !!rows[key] === (a.type !== 'hide')) continue
           changed = true
-          if (a.type === 'hide') delete rows[key]
-          else {
+          if (a.type === 'hide') {
+            if (rows[key].points === p.last) delete p.last
+            delete rows[key]
+          } else {
             const { text, points } = p.question.answers[n - 1]
             rows[key] = { text, points }
-            p.last = points
+            if (a.type === 'show') p.last = points
             effect = 'bell'
           }
         }
         if (!changed) return game
+        if (a.type === 'all') delete p.last
         break
       }
       case 'strike':
@@ -113,14 +117,23 @@ export function reduce(game: Game | null, op: Operation): Game | null {
         if (!strikes) return game
         strikes--
         break
-      case 'score':
-        if (![0, 1].includes(a.team) || !Number.isSafeInteger(a.delta) || !a.delta) return game
-        scores[a.team] += a.delta
-        p.adjustment = { team: a.team, delta: a.delta, id }
+      case 'award':
+      case 'score': {
+        const quick = a.type === 'award'
+        if (quick && op.rev !== old?.rev) return game
+        const delta = quick ? p.last : a.delta
+        if (![0, 1].includes(a.team) || !delta || !Number.isSafeInteger(delta)) return game
+        scores[a.team] += delta
+        // La revisión permite reasignar un acierto deshecho sin recuperar puntos de otra ronda.
+        const adjustmentId = quick ? `award:${op.rev + 1}:${id}` : id
+        p.adjustment = { team: a.team, delta, id: adjustmentId }
+        if (quick) delete p.last
         break
+      }
       case 'undo':
         if (p.adjustment?.id !== a.target) return game
         scores[p.adjustment.team] -= p.adjustment.delta
+        if (p.adjustment.id.startsWith(`award:${old?.rev}:`)) p.last = p.adjustment.delta
         delete p.adjustment
         break
       case 'mute':

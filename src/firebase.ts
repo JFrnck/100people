@@ -38,13 +38,13 @@ if (local) {
   connectDatabaseEmulator(db, '127.0.0.1', 9011)
 }
 export const familyControl = '/control/familia'
+export const familyTV = '/tv/familia'
 const path = location.pathname.replace(/\/+$/, '')
-if (['', '/tv'].includes(path)) {
-  const destination = path === '/tv' ? '/tv/familia' : familyControl
-  history.replaceState(null, '', destination + location.search + location.hash)
+if (path === '/tv') {
+  history.replaceState(null, '', familyTV + location.search + location.hash)
 }
 const roomName = location.pathname.split('/')[2] || ''
-export const roomPattern = /^[a-zA-Z0-9_-]{1,80}$/
+const roomPattern = /^[a-zA-Z0-9_-]{1,80}$/
 export const room = roomPattern.test(roomName) ? roomName : ''
 export const gameRef = ref(db, 'partidas/' + (room || 'sin-sala'))
 export const bankRef = ref(db, 'bancos/' + (room || 'sin-sala'))
