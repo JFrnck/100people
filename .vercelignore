@@ -1,0 +1,9 @@
+.env*
+.firebase/
+*debug.log*
+scripts/
+tests/
+database.rules.json
+firebase.json
+dist/
+node_modules/

@@ -1,0 +1,266 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "bancos": {
+      "$sala": {
+        ".read": "auth != null && root.child('roles').child($sala).child(auth.uid).val() === true",
+        ".write": "auth != null && root.child('roles').child($sala).child(auth.uid).val() === true",
+        "$id": {
+          ".validate": "newData.hasChildren(['title','order','answers'])",
+          "title": {
+            ".validate": "newData.isString() && newData.val().length <= 160 && newData.val().matches(/.*[^ ].*/)"
+          },
+          "order": {
+            ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 9007199254740991"
+          },
+          "answers": {
+            "0": {
+              ".validate": "newData.hasChildren(['text','points'])",
+              "text": {
+                ".validate": "newData.isString() && newData.val().length <= 60 && newData.val().matches(/.*[^ ].*/)"
+              },
+              "points": {
+                ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 100"
+              },
+              "$other": {
+                ".validate": false
+              }
+            },
+            "1": {
+              ".validate": "newData.hasChildren(['text','points'])",
+              "text": {
+                ".validate": "newData.isString() && newData.val().length <= 60 && newData.val().matches(/.*[^ ].*/)"
+              },
+              "points": {
+                ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 100"
+              },
+              "$other": {
+                ".validate": false
+              }
+            },
+            "2": {
+              ".validate": "newData.hasChildren(['text','points'])",
+              "text": {
+                ".validate": "newData.isString() && newData.val().length <= 60 && newData.val().matches(/.*[^ ].*/)"
+              },
+              "points": {
+                ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 100"
+              },
+              "$other": {
+                ".validate": false
+              }
+            },
+            "3": {
+              ".validate": "newData.hasChildren(['text','points'])",
+              "text": {
+                ".validate": "newData.isString() && newData.val().length <= 60 && newData.val().matches(/.*[^ ].*/)"
+              },
+              "points": {
+                ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 100"
+              },
+              "$other": {
+                ".validate": false
+              }
+            },
+            "4": {
+              ".validate": "newData.hasChildren(['text','points'])",
+              "text": {
+                ".validate": "newData.isString() && newData.val().length <= 60 && newData.val().matches(/.*[^ ].*/)"
+              },
+              "points": {
+                ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 100"
+              },
+              "$other": {
+                ".validate": false
+              }
+            },
+            ".validate": "newData.hasChildren(['0','1','2','3','4'])",
+            "$other": {
+              ".validate": false
+            }
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
+    },
+    "partidas": {
+      "$sala": {
+        ".read": "auth != null && root.child('roles').child($sala).child(auth.uid).val() === true",
+        ".write": "auth != null && root.child('roles').child($sala).child(auth.uid).val() === true",
+        ".validate": "newData.hasChildren(['privado','publico'])",
+        "privado": {
+          ".validate": "newData.hasChildren(['question','key','recent'])",
+          "question": {
+            ".validate": "newData.hasChildren(['title','order','answers'])",
+            "title": {
+              ".validate": "newData.isString() && newData.val().length <= 160 && newData.val().matches(/.*[^ ].*/)"
+            },
+            "order": {
+              ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 9007199254740991"
+            },
+            "answers": {
+              "0": {
+                ".validate": "newData.hasChildren(['text','points'])",
+                "text": {
+                  ".validate": "newData.isString() && newData.val().length <= 60 && newData.val().matches(/.*[^ ].*/)"
+                },
+                "points": {
+                  ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 100"
+                },
+                "$other": {
+                  ".validate": false
+                }
+              },
+              "1": {
+                ".validate": "newData.hasChildren(['text','points'])",
+                "text": {
+                  ".validate": "newData.isString() && newData.val().length <= 60 && newData.val().matches(/.*[^ ].*/)"
+                },
+                "points": {
+                  ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 100"
+                },
+                "$other": {
+                  ".validate": false
+                }
+              },
+              "2": {
+                ".validate": "newData.hasChildren(['text','points'])",
+                "text": {
+                  ".validate": "newData.isString() && newData.val().length <= 60 && newData.val().matches(/.*[^ ].*/)"
+                },
+                "points": {
+                  ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 100"
+                },
+                "$other": {
+                  ".validate": false
+                }
+              },
+              "3": {
+                ".validate": "newData.hasChildren(['text','points'])",
+                "text": {
+                  ".validate": "newData.isString() && newData.val().length <= 60 && newData.val().matches(/.*[^ ].*/)"
+                },
+                "points": {
+                  ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 100"
+                },
+                "$other": {
+                  ".validate": false
+                }
+              },
+              "4": {
+                ".validate": "newData.hasChildren(['text','points'])",
+                "text": {
+                  ".validate": "newData.isString() && newData.val().length <= 60 && newData.val().matches(/.*[^ ].*/)"
+                },
+                "points": {
+                  ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 100"
+                },
+                "$other": {
+                  ".validate": false
+                }
+              },
+              ".validate": "newData.hasChildren(['0','1','2','3','4'])",
+              "$other": {
+                ".validate": false
+              }
+            },
+            "$other": {
+              ".validate": false
+            }
+          },
+          "key": {
+            ".validate": "newData.isString() && newData.val().length <= 100 && newData.val().matches(/.*[^ ].*/)"
+          },
+          "recent": {
+            ".validate": "newData.hasChildren(['0'])",
+            "$index": {
+              ".validate": "$index.matches(/^([0-9]|[1-4][0-9])$/) && newData.isString() && newData.val().length <= 80"
+            }
+          },
+          "$other": {
+            ".validate": false
+          },
+          "last": {
+            ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 100"
+          },
+          "adjustment": {
+            ".validate": "newData.hasChildren(['id','team','delta'])",
+            "id": {
+              ".validate": "newData.isString() && newData.val().length <= 80 && newData.val().matches(/.*[^ ].*/)"
+            },
+            "team": {
+              ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 1"
+            },
+            "delta": {
+              ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= -999999 && newData.val() <= 999999"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "publico": {
+          ".validate": "newData.hasChildren(['round','rev','title','strikes','volume','muted','scores','effect'])",
+          "round": {
+            ".validate": "newData.isString() && newData.val().length <= 80 && newData.val().matches(/.*[^ ].*/)"
+          },
+          "rev": {
+            ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 9007199254740991"
+          },
+          "title": {
+            ".validate": "newData.isString() && newData.val().length <= 160 && newData.val().matches(/.*[^ ].*/)"
+          },
+          "strikes": {
+            ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 3"
+          },
+          "volume": {
+            ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 100"
+          },
+          "muted": {
+            ".validate": "newData.isBoolean()"
+          },
+          "scores": {
+            "0": {
+              ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= -9007199254740991 && newData.val() <= 9007199254740991"
+            },
+            "1": {
+              ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= -9007199254740991 && newData.val() <= 9007199254740991"
+            },
+            ".validate": "newData.hasChildren(['0','1'])",
+            "$other": {
+              ".validate": false
+            }
+          },
+          "effect": {
+            ".validate": "newData.val() === 'bell' || newData.val() === 'buzz' || newData.val() === 'silent'"
+          },
+          "$other": {
+            ".validate": false
+          },
+          "rows": {
+            ".validate": "newData.hasChildren()",
+            "$row": {
+              ".validate": "$row.matches(/^r[1-5]$/) && newData.hasChildren(['text','points'])",
+              "text": {
+                ".validate": "newData.isString() && newData.val().length <= 60 && newData.val().matches(/.*[^ ].*/)"
+              },
+              "points": {
+                ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 100"
+              },
+              "$other": {
+                ".validate": false
+              }
+            }
+          },
+          ".read": true
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    }
+  }
+}
