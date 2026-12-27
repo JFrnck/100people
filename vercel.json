@@ -4,6 +4,9 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "rewrites": [
+    { "source": "/control", "destination": "/index.html" },
+    { "source": "/tv", "destination": "/index.html" },
+    { "source": "/configurar", "destination": "/index.html" },
     { "source": "/control/:sala", "destination": "/index.html" },
     { "source": "/tv/:sala", "destination": "/index.html" }
   ]

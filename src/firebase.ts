@@ -38,14 +38,22 @@ if (local) {
   connectDatabaseEmulator(db, '127.0.0.1', 9011)
 }
 export const familyControl = '/control/familia'
-if (location.pathname === '/') {
-  history.replaceState(null, '', familyControl + location.search + location.hash)
+const path = location.pathname.replace(/\/+$/, '')
+if (['', '/tv'].includes(path)) {
+  const destination = path === '/tv' ? '/tv/familia' : familyControl
+  history.replaceState(null, '', destination + location.search + location.hash)
 }
 const roomName = location.pathname.split('/')[2] || ''
-export const room = /^[a-zA-Z0-9_-]{1,80}$/.test(roomName) ? roomName : ''
+export const roomPattern = /^[a-zA-Z0-9_-]{1,80}$/
+export const room = roomPattern.test(roomName) ? roomName : ''
 export const gameRef = ref(db, 'partidas/' + (room || 'sin-sala'))
 export const bankRef = ref(db, 'bancos/' + (room || 'sin-sala'))
 export const tvURL = location.origin + '/tv/' + room
+
+// Solo se consulta una clave privada. Firebase comprueba el rol incluso si aún no hay ronda.
+export async function canOpenFamily() {
+  await get(ref(db, 'partidas/familia/privado/key'))
+}
 
 export function useConnection(publicOnly = false) {
   const [online, setOnline] = useState(false)

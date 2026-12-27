@@ -479,6 +479,34 @@ dialog {
 }
 .panel {
   padding: 36px 24px;
+  overflow-wrap: anywhere;
+}
+.password-field {
+  position: relative;
+}
+.password-field input {
+  padding-right: 50px;
+  min-height: 48px;
+}
+.password-field button {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 44px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+}
+.guide {
+  padding-left: 24px;
+  line-height: 1.45;
+}
+.guide li {
+  margin-bottom: 14px;
+}
+.guide li::marker, .guide b {
+  color: var(--gold);
+  font-weight: 800;
 }
 dialog {
   max-height: 90dvh;

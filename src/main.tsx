@@ -1,7 +1,16 @@
 import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { onAuthStateChanged, signInWithEmailAndPassword, signOut, type User } from 'firebase/auth'
-import { auth, familyControl, local, room, useConnection, tvURL } from './firebase'
+import {
+  auth,
+  canOpenFamily,
+  familyControl,
+  local,
+  room,
+  roomPattern,
+  useConnection,
+  tvURL,
+} from './firebase'
 import { positions, type Action, type Question } from './game'
 import {
   Settings,
@@ -51,6 +60,8 @@ function Center({ children }: { children: React.ReactNode }) {
 function Login() {
   const [user, setUser] = useState<User | null>()
   const [error, setError] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
+  const [signingIn, setSigningIn] = useState(false)
   useEffect(
     () =>
       onAuthStateChanged(auth, (u) => {
@@ -63,7 +74,7 @@ function Login() {
       }),
     [],
   )
-  if (user) return <Control key={user.uid} />
+  if (user) return <Control key={user.uid} user={user} />
   return (
     <Center>
       {user === undefined ? (
@@ -72,40 +83,117 @@ function Login() {
         <form
           onSubmit={async (e) => {
             e.preventDefault()
+            if (signingIn) return
+            setSigningIn(true)
+            setError('')
             const data = new FormData(e.currentTarget)
             try {
               await signInWithEmailAndPassword(
                 auth,
-                String(data.get('email')),
+                String(data.get('email')).trim(),
                 String(data.get('password')),
               )
-            } catch {
-              setError('Revisa tu correo y contraseña.')
+            } catch (err) {
+              const code = (err as { code?: string }).code
+              if (code === 'auth/network-request-failed')
+                setError('Revisa tu conexión y vuelve a entrar.')
+              else if (code === 'auth/too-many-requests')
+                setError('Espera unos minutos antes de volver a entrar.')
+              else
+                setError(
+                  'Revisa tu correo y contraseña. Puedes tocar el ojo para ver lo que escribiste.',
+                )
+            } finally {
+              setSigningIn(false)
             }
           }}
         >
-          <h2>Acceso del presentador</h2>
-          <label>
-            Correo
-            <input name="email" autoComplete="username" type="email" required />
-          </label>
-          <label>
-            Contraseña
-            <input name="password" autoComplete="current-password" type="password" required />
-          </label>
-          {error && <p>{error}</p>}
-          <button className="gold">Entrar al mando</button>
+          <h2>Mando del juego</h2>
+          <p>
+            Sala <b>{room}</b> · Entra con tu cuenta de presentador.
+          </p>
+          <label htmlFor="email">Correo</label>
+          <input
+            id="email"
+            name="email"
+            autoComplete="username"
+            autoCapitalize="none"
+            type="email"
+            required
+          />
+          <label htmlFor="password">Contraseña</label>
+          <div className="password-field">
+            <input
+              id="password"
+              name="password"
+              autoComplete="current-password"
+              type={showPassword ? 'text' : 'password'}
+              required
+            />
+            <button
+              type="button"
+              aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+              onClick={() => setShowPassword(!showPassword)}
+            >
+              {showPassword ? <EyeOff /> : <Eye />}
+            </button>
+          </div>
+          {error && <p role="alert">{error}</p>}
+          <button className="gold" disabled={signingIn}>
+            {signingIn ? 'Entrando…' : 'Entrar al mando'}
+          </button>
+          <a href="/control">Cambiar de sala</a>
         </form>
       )}
     </Center>
   )
 }
-type Panel = 'bank' | 'settings' | 'link' | 'score' | 'confirm' | 'preview' | 'end' | null
+type Panel = 'bank' | 'settings' | 'link' | 'score' | 'confirm' | 'preview' | 'end' | 'help' | null
 const logout = () => {
   sessionStorage.skipDemo = '1'
   void signOut(auth)
 }
-function Control() {
+// Los enlaces antiguos generados desde la portada llevaban un UUID sin permisos.
+const generatedLink = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(room)
+function AccessHelp({ user }: { user: User }) {
+  const [checking, setChecking] = useState(generatedLink)
+  useEffect(() => {
+    if (!generatedLink) return
+    let active = true
+    canOpenFamily().then(
+      () => {
+        if (active && auth.currentUser?.uid === user.uid) location.replace(familyControl)
+      },
+      () => {
+        if (active) setChecking(false)
+      },
+    )
+    return () => {
+      active = false
+    }
+  }, [user.uid])
+  if (checking) return <Center>Buscando tu partida…</Center>
+  return (
+    <Center>
+      <h2>Revisa tu acceso</h2>
+      <p>
+        Tu cuenta <strong>{user.email}</strong> no pudo abrir el mando de <b>{room}</b>.
+      </p>
+      {room !== 'familia' && (
+        <a className="gold" href={familyControl}>
+          Entrar a familia
+        </a>
+      )}
+      <p>Si el correo y la sala son correctos, pide al organizador que revise tu acceso.</p>
+      <button className={room === 'familia' ? 'gold' : ''} onClick={logout}>
+        Cambiar cuenta
+      </button>
+      <a href="/control">Cambiar de sala</a>
+      <button onClick={() => location.reload()}>Volver a intentar</button>
+    </Center>
+  )
+}
+function Control({ user }: { user: User }) {
   const { online, denied, game, board: b, bank, busy, message, send, perform } = useConnection()
   const [panel, open] = useState<Panel>(null)
   const [confirm, ask] = useState<{ title: string; description: string; action: Action }>()
@@ -123,21 +211,7 @@ function Control() {
     if (round && round !== b?.round) close()
     setRound(b?.round ?? '')
   }, [b?.round])
-  if (denied)
-    return (
-      <Center>
-        <h2>Sin acceso a esta sala</h2>
-        {room === 'familia' ? (
-          <p>Comprueba que tu cuenta tenga permiso para dirigir la sala familia.</p>
-        ) : (
-          <>
-            <p>El enlace apunta a otra sala. Puedes probar con la misma cuenta en familia.</p>
-            <a className="gold" href={familyControl}>Abrir mando de familia</a>
-          </>
-        )}
-        <button onClick={logout}>Cambiar cuenta</button>
-      </Center>
-    )
+  if (denied) return <AccessHelp user={user} />
   if (b === undefined || bank === undefined)
     return <Center>{online ? 'Cargando preguntas…' : 'Conectando con la sala…'}</Center>
   const list = Object.entries(bank).sort(([, a], [, b]) => a.order - b.order)
@@ -188,7 +262,13 @@ function Control() {
             <Tv />
             <span>Pantalla TV</span>
           </button>
-          <button aria-label="Ajustes" onClick={() => open('settings')}>
+          <button
+            aria-label="Ajustes"
+            onClick={() => {
+              copy(false)
+              open('settings')
+            }}
+          >
             <Settings />
           </button>
         </nav>
@@ -322,11 +402,22 @@ function Control() {
         </>
       ) : (
         <main className="center">
-          <div>
+          <div className="panel">
             <h1>Prepara la primera ronda</h1>
-            <button className="gold" onClick={() => open('bank')}>
-              {list.length ? 'Elegir pregunta' : 'Crear pregunta'}
+            <p>
+              {list.length
+                ? 'Elige una pregunta y revisa las respuestas antes de mostrar la pregunta en la TV.'
+                : 'Crea una pregunta con cinco respuestas y sus puntos. Podrás revisarla antes de empezar.'}
+            </p>
+            <button
+              className="gold"
+              disabled={disabled}
+              onClick={() => (list.length ? choose(...list[0]) : open('bank'))}
+            >
+              {list.length ? 'Ver primera pregunta' : 'Abrir banco de preguntas'}
             </button>
+            {list.length > 0 && <button onClick={() => open('bank')}>Elegir otra pregunta</button>}
+            <button onClick={() => open('help')}>Cómo jugar</button>
           </div>
         </main>
       )}
@@ -462,9 +553,62 @@ function Control() {
                 </a>
               </>
             )}
+            {panel === 'help' && (
+              <>
+                <h2>Cómo jugar</h2>
+                <ol className="guide">
+                  <li>
+                    Lee la pregunta en voz alta. Las cinco respuestas solo las ven quienes tienen el
+                    mando.
+                  </li>
+                  <li>
+                    Si aciertan, toca <b>Revelar</b> junto a la respuesta. Si te equivocas, toca{' '}
+                    <b>Ocultar</b>.
+                  </li>
+                  <li>
+                    Para dar puntos, toca <b>+</b> en el equipo, elige la cantidad y pulsa{' '}
+                    <b>Aplicar</b>. Revelar una respuesta no suma puntos.
+                  </li>
+                  <li>
+                    Si fallan, toca <b>Añadir X</b>. Toca la última X roja para quitarla.
+                  </li>
+                  <li>
+                    Toca <b>Siguiente</b> y revisa la pregunta antes de iniciar otra ronda.
+                  </li>
+                </ol>
+                <button className="gold" onClick={close}>
+                  Volver al mando
+                </button>
+              </>
+            )}
             {panel === 'settings' && (
               <>
                 <h2>Ajustes</h2>
+                <label htmlFor="room-code">Código de sala</label>
+                <input
+                  id="room-code"
+                  value={room}
+                  readOnly
+                  onClick={(event) => event.currentTarget.select()}
+                />
+                <button
+                  onClick={async () => {
+                    try {
+                      await navigator.clipboard.writeText(location.origin + '/control/' + room)
+                      copy(true)
+                    } catch {
+                      document.querySelector<HTMLInputElement>('#room-code')?.select()
+                    }
+                  }}
+                >
+                  {copied ? <Check /> : <Copy />}
+                  {copied ? 'Copiado' : 'Copiar enlace del mando'}
+                </button>
+                <p>
+                  Comparte el enlace con quien presenta contigo. También puede escribir el código en{' '}
+                  {location.host}/control.
+                </p>
+                <button onClick={() => open('help')}>Cómo jugar</button>
                 {b && (
                   <>
                     <button
@@ -544,12 +688,59 @@ function Control() {
     </div>
   )
 }
+function JoinRoom() {
+  const [error, setError] = useState('')
+  return (
+    <Center>
+      <h2>Entrar al mando</h2>
+      <a className="gold" href={familyControl}>
+        Entrar a familia
+      </a>
+      <form
+        onSubmit={(event) => {
+          event.preventDefault()
+          const input = String(new FormData(event.currentTarget).get('room')).trim()
+          let code = input
+          if (input.includes('/')) {
+            try {
+              const link = new URL(input, location.origin)
+              const match = link.pathname.match(/^\/(?:control|tv)\/([a-zA-Z0-9_-]+)\/?$/)
+              code = link.origin === location.origin && match ? match[1] : ''
+            } catch {
+              code = ''
+            }
+          }
+          if (!roomPattern.test(code)) {
+            setError('Revisa el código o pega el enlace completo del juego.')
+            return
+          }
+          location.replace('/control/' + code)
+        }}
+      >
+        <label htmlFor="room">¿Juegas en otra sala?</label>
+        <input
+          id="room"
+          name="room"
+          placeholder="Pega el código o enlace"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          required
+        />
+        {error && <p role="alert">{error}</p>}
+        <button>Entrar con código</button>
+      </form>
+    </Center>
+  )
+}
 function App() {
-  if (!room || !/^[a-zA-Z0-9_-]{1,80}$/.test(room))
+  if (location.pathname === '/configurar')
     return (
       <Center>
         <h2>Configura tu sala</h2>
-        <a className="gold" href={familyControl}>Abrir mando de familia</a>
+        <a className="gold" href={familyControl}>
+          Abrir mando de familia
+        </a>
         <p>Crea un identificador y autoriza tu cuenta en Firebase para esta sala.</p>
         <button
           className="gold"
@@ -559,6 +750,7 @@ function App() {
         </button>
       </Center>
     )
+  if (!room) return <JoinRoom />
   return location.pathname.startsWith('/tv/') ? <TV /> : <Login />
 }
 createRoot(document.getElementById('root')!).render(<App />)
