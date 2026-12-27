@@ -501,6 +501,7 @@ dialog::backdrop {
 .modal > button:not(.close),
 .modal > a,
 form > button,
+.panel > a,
 .panel > button {
   width: 100%;
   margin: 8px 0;

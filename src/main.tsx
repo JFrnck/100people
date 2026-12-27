@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { onAuthStateChanged, signInWithEmailAndPassword, signOut, type User } from 'firebase/auth'
-import { auth, local, room, useConnection, tvURL } from './firebase'
+import { auth, familyControl, local, room, useConnection, tvURL } from './firebase'
 import { positions, type Action, type Question } from './game'
 import {
   Settings,
@@ -127,7 +127,14 @@ function Control() {
     return (
       <Center>
         <h2>Sin acceso a esta sala</h2>
-        <p>Comprueba el enlace y el permiso de tu cuenta.</p>
+        {room === 'familia' ? (
+          <p>Comprueba que tu cuenta tenga permiso para dirigir la sala familia.</p>
+        ) : (
+          <>
+            <p>El enlace apunta a otra sala. Puedes probar con la misma cuenta en familia.</p>
+            <a className="gold" href={familyControl}>Abrir mando de familia</a>
+          </>
+        )}
         <button onClick={logout}>Cambiar cuenta</button>
       </Center>
     )
@@ -542,6 +549,7 @@ function App() {
     return (
       <Center>
         <h2>Configura tu sala</h2>
+        <a className="gold" href={familyControl}>Abrir mando de familia</a>
         <p>Crea un identificador y autoriza tu cuenta en Firebase para esta sala.</p>
         <button
           className="gold"

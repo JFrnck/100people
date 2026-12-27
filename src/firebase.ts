@@ -37,8 +37,11 @@ if (local) {
   connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true })
   connectDatabaseEmulator(db, '127.0.0.1', 9011)
 }
-export const roomName =
-  location.pathname.split('/')[2] || (local && location.pathname === '/' ? 'familia' : '')
+export const familyControl = '/control/familia'
+if (location.pathname === '/') {
+  history.replaceState(null, '', familyControl + location.search + location.hash)
+}
+const roomName = location.pathname.split('/')[2] || ''
 export const room = /^[a-zA-Z0-9_-]{1,80}$/.test(roomName) ? roomName : ''
 export const gameRef = ref(db, 'partidas/' + (room || 'sin-sala'))
 export const bankRef = ref(db, 'bancos/' + (room || 'sin-sala'))
