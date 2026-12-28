@@ -236,7 +236,7 @@ try {
     }),
   )
   await tv.waitForFunction(() => window.counts.length === 1)
-  assert(Math.abs((await tv.evaluate(() => window.counts[0].duration)) - 15) < 0.1)
+  assert(Math.abs((await tv.evaluate(() => window.counts[0].duration)) - 16) < 0.1)
   await b.getByText(/Detener ·/).click()
   await clock.waitFor({ state: 'detached' })
   await tv.waitForFunction(() => window.counts[0].stopped)
@@ -251,6 +251,10 @@ try {
   await tv.locator('.countdown.urgent').waitFor({ timeout: 12000 })
   assert.equal(await tv.evaluate(() => window.counts.length), 1)
   await tv.getByText('¡Tiempo!').waitFor({ timeout: 18000 })
+  // El audio debe continuar tras el último número hasta completar «¡Tiempo!».
+  await tv.waitForTimeout(300)
+  assert.equal(await tv.evaluate(() => window.counts[0].stopped), false)
+  await tv.waitForFunction(() => window.counts[0].stopped, null, { timeout: 1500 })
   await tv.getByText('¡Tiempo!').waitFor({ state: 'detached' })
   console.log('Presentación, nombres, X acumuladas y reloj verificados')
   await tv.context().setOffline(true)

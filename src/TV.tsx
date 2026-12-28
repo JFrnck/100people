@@ -66,14 +66,15 @@ export function TV() {
   const strikes = Array.isArray(b?.strikes) ? b.strikes : [0, 0]
   const names = b?.names ?? defaultNames
   const [unlock, prompt] = useState(entered && sessionStorage['silent-' + room] !== '1')
-  const playingUntil = entered && !intro && seconds && !unlock ? localEnd : 0
+  // La locución dice «¡Tiempo!» durante el aviso que sigue al último segundo.
+  const playingUntil = entered && !intro && (seconds || expired) && !unlock ? localEnd : 0
   const prev = useRef<Board | null>(null)
   const timer = useRef<number | undefined>(undefined)
   function enable() {
     if (!audio.current) {
       const context = new AudioContext()
       audio.current = context
-      fetch('/cuenta-15.mp3')
+      fetch('/cuenta-es.mp3')
         .then((res) => res.arrayBuffer())
         .then((data) => context.decodeAudioData(data))
         .then(setTrack)
