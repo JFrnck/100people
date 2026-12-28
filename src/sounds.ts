@@ -6,41 +6,41 @@ export const groups = [
   {
     title: 'Público',
     pads: [
-      ['aplausos', 'Aplausos', '👏', 3130],
-      ['risas', 'Risas', '😂', 3240],
-      ['ovacion', 'Ovación', '🙌', 3940],
-      ['sorpresa', 'Sorpresa', '😮', 1950],
-      ['decepcion', 'Decepción', '😔', 2540],
-      ['grillos', 'Grillos', '🦗', 3430],
+      ['aplausos', 'Aplausos', '👏', 3060],
+      ['risas', 'Risas', '😂', 3405],
+      ['ovacion', 'Ovación', '🙌', 4350],
+      ['sorpresa', 'Sorpresa', '😮', 2056],
+      ['decepcion', 'Decepción', '😔', 2720],
+      ['grillos', 'Grillos', '🦗', 3920],
     ],
   },
   {
     title: 'Animales',
     pads: [
-      ['perro', 'Perro', '🐶', 1530],
-      ['gato', 'Gato', '🐱', 1760],
-      ['gallo', 'Gallo', '🐓', 1810],
-      ['vaca', 'Vaca', '🐮', 1800],
-      ['pato', 'Pato', '🦆', 1940],
-      ['caballo', 'Caballo', '🐴', 1660],
+      ['perro', 'Perro', '🐶', 2960],
+      ['gato', 'Gato', '🐱', 3350],
+      ['gallo', 'Gallo', '🐓', 2485],
+      ['vaca', 'Vaca', '🐮', 1799],
+      ['pato', 'Pato', '🦆', 2560],
+      ['caballo', 'Caballo', '🐴', 3500],
     ],
   },
   {
     title: 'Ambiente',
     pads: [
-      ['lluvia', 'Lluvia', '🌧️', 4820],
-      ['trueno', 'Trueno', '⚡', 3810],
-      ['olas', 'Olas', '🌊', 3620],
-      ['pajaros', 'Pájaros', '🐦', 4660],
-      ['viento', 'Viento', '💨', 4250],
-      ['fuego', 'Fogata', '🔥', 4610],
+      ['lluvia', 'Lluvia', '🌧️', 4850],
+      ['trueno', 'Trueno', '⚡', 3820],
+      ['olas', 'Olas', '🌊', 5170],
+      ['pajaros', 'Pájaros', '🐦', 4640],
+      ['viento', 'Viento', '💨', 4530],
+      ['fuego', 'Fogata', '🔥', 4830],
     ],
   },
 ] as const
 export type Pad = (typeof groups)[number]['pads'][number]
 const pads: Pad[] = groups.flatMap((group): Pad[] => [...group.pads])
 const channel = ref(db, 'sonidos/' + room)
-export const clipURL = (id: string) => '/sonidos/' + id + '.mp3'
+export const clipURL = (id: string) => '/sonidos/' + id + '.mp3?v=2'
 
 export function sendSound(id: string) {
   return set(channel, { clip: id, at: serverTimestamp() })
@@ -61,8 +61,12 @@ export function useCue(enabled: boolean) {
       setDenied(false)
       const command = snapshot.val()
       const pad = pads.find(([id]) => id === command?.clip)
-      const start = command?.at - offset
-      const left = pad && start + pad[3] - Date.now()
+      // En una orden en vivo, conserva el ataque del sonido aunque la red tarde unos milisegundos.
+      // Al reconectar a mitad de un efecto, la TV se incorpora en el punto actual.
+      const sent = command?.at - offset
+      const now = Date.now()
+      const start = Math.abs(now - sent) < 350 ? now : sent
+      const left = pad && start + pad[3] - now
       if (!pad || !left || left <= 0 || left > pad[3] + 1000) {
         setCue(null)
         return
