@@ -37,6 +37,13 @@ En producción usa una terminal privada con BANK_URL (URL raíz HTTPS de Realtim
 2. Selecciona la salida HDMI del televisor en el sistema de la laptop. Abre /tv/SALA en el navegador de la laptop. Pulsa **Probar volumen** y después **Entrar con sonido**. Al entrar se reproduce la presentación de 10 segundos de `public/intro.mp4` en pantalla completa. Puedes pulsar **Saltar presentación** para ir directamente al marcador. Si recargas la pestaña, un clic o una tecla puede reactivar el audio. El modo en silencio se conserva en esa pestaña.
 3. Desde el iPhone usa Ajustes para regular los efectos del juego. El navegador de la laptop sintetiza la campanilla y el zumbido. Si el televisor recorta los bordes, usa el ajuste de imagen completa y una salida 16:9.
 
+### Panel de sonidos
+
+Abre **Sonidos** en el mando o entra en `/family/sounds` para la sala familia. Las demás salas usan `/control/SALA/sounds`. **Probar aquí** reproduce el efecto en el teléfono. **Enviar a TV** requiere entrar con sonido en el tablero. Cada efecto sustituye al anterior y cualquier presentador de la sala puede detenerlo.
+
+Publica las reglas actualizadas de `database.rules.json` en Realtime Database antes de enviar efectos a la TV. La ruta `sonidos/SALA` solo conserva el último efecto y su hora. La TV y el panel usan la misma sala y el volumen del juego. Los 18 efectos en `public/sonidos` se generaron con Sound para este proyecto y se recortaron y nivelaron con FFmpeg.
+
+
 ## Actualizar un proyecto existente
 
 En Realtime Database → Reglas pega y publica el contenido completo de `database.rules.json`. Estas reglas permiten dos contadores de errores (de 0 a 2), nombres y la hora de fin del cronómetro. No es necesario importar datos ni cambiar los roles. Recarga mando y TV. Las partidas anteriores conservan preguntas y marcadores. Las X compartidas antiguas empiezan en cero al guardar el primer cambio porque carecían de equipo asignado.

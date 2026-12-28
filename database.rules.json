@@ -2,6 +2,18 @@
   "rules": {
     ".read": false,
     ".write": false,
+    "sonidos": {
+      "$sala": {
+        ".read": true,
+        ".write": "auth != null && root.child('roles').child($sala).child(auth.uid).val() === true",
+        ".validate": "newData.hasChildren(['clip', 'at'])",
+        "clip": {
+          ".validate": "newData.isString() && newData.val().matches(/^(stop|aplausos|risas|sorpresa|decepcion|ovacion|grillos|perro|gato|gallo|vaca|pato|caballo|lluvia|olas|pajaros|trueno|viento|fuego)$/)"
+        },
+        "at": { ".validate": "newData.isNumber() && newData.val() === now" },
+        "$other": { ".validate": false }
+      }
+    },
     "bancos": {
       "$sala": {
         ".read": "auth != null && root.child('roles').child($sala).child(auth.uid).val() === true",

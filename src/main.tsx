@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { onAuthStateChanged, signInWithEmailAndPassword, signOut, type User } from 'firebase/auth'
 import {
@@ -6,6 +6,8 @@ import {
   canOpenFamily,
   familyControl,
   familyTV,
+  soundPanel,
+  soundsURL,
   local,
   room,
   useConnection,
@@ -14,6 +16,7 @@ import {
 import { positions, type Action, type Question } from './game'
 import {
   Settings,
+  AudioLines,
   Smartphone,
   Tv,
   Star,
@@ -43,6 +46,8 @@ import { TV } from './TV'
 import '@fontsource-variable/outfit/index.css'
 import '@fontsource-variable/nunito-sans/index.css'
 import './style.css'
+
+const Sounds = lazy(() => import('./SoundPanel'))
 
 export function Logo() {
   return (
@@ -234,6 +239,12 @@ function Control({ user }: { user: User }) {
   if (denied) return <AccessHelp user={user} />
   if (b === undefined || bank === undefined)
     return <Center>{online ? 'Cargando preguntas…' : 'Conectando al juego…'}</Center>
+  if (soundPanel)
+    return (
+      <Suspense fallback={<div role="status">Cargando sonidos…</div>}>
+        <Sounds online={online} board={b} />
+      </Suspense>
+    )
   const list = Object.entries(bank).sort(([, a], [, b]) => a.order - b.order)
   const p = game?.privado
   const index = list.findIndex(([id]) => id === p?.key)
@@ -288,6 +299,10 @@ function Control({ user }: { user: User }) {
           {online ? (busy ? 'Guardando' : message || 'Conectado') : 'Reconectando…'}
         </div>
         <nav>
+          <a href={soundsURL} aria-label="Sonidos" className="open-sounds">
+            <AudioLines />
+            <span>Sonidos</span>
+          </a>
           <button onClick={() => open('bank')}>
             <LibraryBig />
             <span>Banco de preguntas</span>

@@ -45,9 +45,11 @@ const path = location.pathname.replace(/\/+$/, '')
 if (path === '/tv') {
   history.replaceState(null, '', familyTV + location.search + location.hash)
 }
-const roomName = location.pathname.split('/')[2] || ''
+export const soundPanel = path === '/family/sounds' || /^\/control\/[^/]+\/sounds$/.test(path)
+const roomName = path === '/family/sounds' ? 'familia' : location.pathname.split('/')[2] || ''
 const roomPattern = /^[a-zA-Z0-9_-]{1,80}$/
 export const room = roomPattern.test(roomName) ? roomName : ''
+export const soundsURL = room === 'familia' ? '/family/sounds' : '/control/' + room + '/sounds'
 export const gameRef = ref(db, 'partidas/' + (room || 'sin-sala'))
 export const bankRef = ref(db, 'bancos/' + (room || 'sin-sala'))
 export const tvURL = location.origin + '/tv/' + room

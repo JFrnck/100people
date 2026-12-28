@@ -44,6 +44,18 @@ try {
   assert.equal(await mobile.getByText('Código de sala').count(), 0)
   await mobile.getByText('Cómo jugar').click()
   await mobile.getByText('Volver al mando').click()
+  await mobile.getByLabel('Sonidos').click()
+  await mobile.getByRole('heading', { name: 'Sonidos' }).waitFor()
+  assert.equal(await mobile.locator('.pads button').count(), 18)
+  assert(await mobile.evaluate(() => document.body.scrollWidth <= innerWidth))
+  await mobile.getByText('Probar aquí').click()
+  await mobile.getByRole('button', { name: 'Gato', exact: true }).click()
+  await mobile.waitForFunction(() => document.querySelector('audio')?.currentTime > 0)
+  assert.equal(await store('sonidos/' + room), null)
+  await mobile.getByRole('button', { name: 'Detener', exact: true }).click()
+  assert(await mobile.locator('audio').evaluate((el) => el.paused))
+  await mobile.getByRole('link', { name: 'Mando', exact: true }).click()
+  await mobile.waitForURL(web + 'control/' + room)
   await mobile.close()
   console.log('Entrada a familia sin código en móvil verificada')
   const a = await browser.newPage({ viewport: { width: 390, height: 844 } })
@@ -90,6 +102,17 @@ try {
   await silentTV.waitForFunction(() => document.querySelector('video')?.currentTime > 0.05)
   assert(await silentTV.locator('video').evaluate((v) => v.muted))
   await silentTV.locator('.screen').waitFor({ timeout: 18000 })
+  const panel = await browser.newPage({ viewport: { width: 390, height: 844 } })
+  panel.setDefaultTimeout(6000)
+  await panel.goto(web + 'control/' + room + '/sounds')
+  const original = await store(path)
+  await panel.getByRole('button', { name: 'Lluvia', exact: true }).click()
+  await tv.waitForFunction(() => window.counts.some((c) => c.duration > 4 && c.duration < 5))
+  await panel.getByRole('button', { name: 'Detener', exact: true }).click()
+  await tv.waitForFunction(() => window.counts[0].stopped)
+  assert.deepEqual(await store(path), original)
+  await tv.evaluate(() => { window.counts = [] })
+  await panel.close()
   await silentTV.close()
   const row = (n) =>
     tv
@@ -150,6 +173,11 @@ try {
   const guest = await login.json()
   assert(guest.idToken)
   for (const token of ['', guest.idToken]) {
+    const cue = await fetch(db + 'sonidos/' + room + '.json' + ns + (token ? '&auth=' + token : ''), {
+      method: 'PUT',
+      body: JSON.stringify({ clip: 'risas', at: { '.sv': 'timestamp' } }),
+    })
+    assert([401, 403].includes(cue.status))
     for (const key of [
       'partidas',
       path,

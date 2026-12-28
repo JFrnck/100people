@@ -1349,3 +1349,33 @@ label {
   text-align: center;
   font-weight: 800;
 }
+
+.open-sounds {
+  background: #172647;
+  border-color: #34466c;
+  color: var(--gold);
+  font-size: 14px;
+}
+@media (max-width: 910px) {
+  .open-sounds {
+    width: 44px;
+    padding: 0;
+    background: transparent;
+    border: none;
+  }
+  .open-sounds span {
+    display: none;
+  }
+}
+@media (max-width: 389px) {
+  .shell header {
+    gap: 5px;
+  }
+  .shell header .status {
+    font-size: 0;
+    gap: 0;
+  }
+  .shell header nav {
+    gap: 0;
+  }
+}

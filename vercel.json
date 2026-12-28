@@ -4,6 +4,8 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "rewrites": [
+    { "source": "/family/sounds", "destination": "/index.html" },
+    { "source": "/control/:sala/sounds", "destination": "/index.html" },
     { "source": "/control", "destination": "/index.html" },
     { "source": "/tv", "destination": "/index.html" },
     { "source": "/configurar", "destination": "/index.html" },

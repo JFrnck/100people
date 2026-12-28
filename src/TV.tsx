@@ -4,6 +4,7 @@ import { defaultNames, positions, thinkTime, type Board } from './game'
 import { room, useConnection } from './firebase'
 import { useCountdown } from './clock'
 import { Logo } from './main'
+import { useTVSounds } from './sounds'
 
 function sound(ctx: AudioContext, error: boolean, volume: number) {
   const osc = ctx.createOscillator()
@@ -66,6 +67,7 @@ export function TV() {
   const strikes = Array.isArray(b?.strikes) ? b.strikes : [0, 0]
   const names = b?.names ?? defaultNames
   const [unlock, prompt] = useState(entered && sessionStorage['silent-' + room] !== '1')
+  useTVSounds(audio, entered && !intro && online && !unlock, volume)
   // La locución dice «¡Tiempo!» durante el aviso que sigue al último segundo.
   const playingUntil = entered && !intro && (seconds || expired) && !unlock ? localEnd : 0
   const prev = useRef<Board | null>(null)
