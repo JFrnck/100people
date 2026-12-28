@@ -74,7 +74,7 @@ export function TV() {
     if (!audio.current) {
       const context = new AudioContext()
       audio.current = context
-      fetch('/cuenta-es.mp3')
+      fetch('/cuenta-locutor.mp3')
         .then((res) => res.arrayBuffer())
         .then((data) => context.decodeAudioData(data))
         .then(setTrack)
