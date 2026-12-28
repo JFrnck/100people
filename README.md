@@ -34,12 +34,16 @@ En producción usa una terminal privada con BANK_URL (URL raíz HTTPS de Realtim
 ## Preparar la laptop
 
 1. Conecta la laptop por HDMI. Selecciona la entrada HDMI correspondiente en el televisor. Duplica la pantalla o mueve la ventana pública al escritorio extendido del televisor.
-2. Selecciona la salida HDMI del televisor en el sistema de la laptop. Abre /tv/SALA en el navegador de la laptop. Pulsa **Probar volumen** y después **Entrar con sonido**. El navegador solicitará pantalla completa. Si recargas la pestaña, un clic o una tecla puede reactivar el audio. El modo en silencio se conserva en esa pestaña.
+2. Selecciona la salida HDMI del televisor en el sistema de la laptop. Abre /tv/SALA en el navegador de la laptop. Pulsa **Probar volumen** y después **Entrar con sonido**. Al entrar se reproduce la presentación de 10 segundos de `public/intro.mp4` en pantalla completa. Puedes pulsar **Saltar presentación** para ir directamente al marcador. Si recargas la pestaña, un clic o una tecla puede reactivar el audio. El modo en silencio se conserva en esa pestaña.
 3. Desde el iPhone usa Ajustes para regular los efectos del juego. El navegador de la laptop sintetiza la campanilla y el zumbido. Si el televisor recorta los bordes, usa el ajuste de imagen completa y una salida 16:9.
+
+## Actualizar un proyecto existente
+
+En Realtime Database → Reglas pega y publica el contenido completo de `database.rules.json`. Estas reglas permiten dos contadores de errores (de 0 a 2), nombres y la hora de fin del cronómetro. No es necesario importar datos ni cambiar los roles. Recarga mando y TV. Las partidas anteriores conservan preguntas y marcadores. Las X compartidas antiguas empiezan en cero al guardar el primer cambio porque carecían de equipo asignado.
 
 ## Partida
 
-Toca Revelar u Ocultar en cualquier orden. Después de revelar una respuesta, toca el nombre o marcador del equipo para sumar sus puntos una vez. Deshacer permite corregir el equipo. Usa + o − y Aplicar para ajustar el total manualmente. Deshacer compensa el último ajuste vigente. Pulsa la última X roja para retirarla. Siguiente ofrece la siguiente pregunta del banco. Reiniciar ronda mantiene los marcadores. Nueva partida pone los dos a cero. Ambas conservan el banco. Las ediciones se reflejan al iniciar una nueva copia de la pregunta.
+Toca Revelar u Ocultar en cualquier orden. Después de revelar una respuesta, toca el nombre o marcador del equipo para sumar sus puntos una vez. Deshacer permite corregir el equipo. Usa + o − y Aplicar para ajustar el total manualmente. Deshacer compensa el último ajuste vigente. En Ajustes → Nombres de equipos puedes editar los nombres sin cambiar los puntos. Cada equipo admite dos errores por ronda. Usa **Añadir X** en su tarjeta y pulsa su última X roja para retirarla. En TV se mantienen visibles las X de ambos equipos. Pulsa **Iniciar 15 s** para la cuenta regresiva sincronizada. Terminar el tiempo no añade errores ni detiene la ronda. Siguiente ofrece la siguiente pregunta del banco. Reiniciar ronda mantiene los marcadores. Nueva partida pone los dos a cero. Ambas conservan el banco. Las ediciones se reflejan al iniciar una nueva copia de la pregunta.
 
 Los mandos autorizados usan transacciones sobre partidas/SALA. Cada ronda tiene un identificador y cada cambio efectivo una revisión. El historial conserva los últimos 50 identificadores de operación. El tablero lee solo partidas/SALA/publico. La copia de trabajo y el banco requieren permiso de sala. Si se pierde la conexión, espera a recuperar el estado confirmado antes de repetir una acción. Cerrar Safari puede perder una operación pendiente.
 

@@ -73,6 +73,16 @@ try {
     tv.goto(web + 'tv/' + room),
   ])
   await tv.getByText('Entrar con sonido').click()
+  await tv.waitForFunction(() => document.querySelector('video')?.currentTime > 0.1)
+  assert.equal(await tv.locator('video').evaluate((v) => v.muted), false)
+  await tv.getByText('Saltar presentación').click()
+  const silentTV = await browser.newPage({ viewport: { width: 1280, height: 720 } })
+  await silentTV.goto(web + 'tv/' + room)
+  await silentTV.getByText('Entrar en silencio').click()
+  await silentTV.waitForFunction(() => document.querySelector('video')?.currentTime > 0.05)
+  assert(await silentTV.locator('video').evaluate((v) => v.muted))
+  await silentTV.locator('.screen').waitFor({ timeout: 18000 })
+  await silentTV.close()
   const row = (n) =>
     tv
       .locator('.screen section>div')
@@ -92,7 +102,7 @@ try {
   assert(await a.locator('.award').first().isDisabled())
   await toggle(5)
   await row(5).waitFor()
-  await a.getByLabel('Dar 8 puntos al equipo 2').click()
+  await a.getByLabel('Dar 8 puntos a Equipo 2').click()
   const scores = tv.locator('.totals strong')
   await scores.nth(1).getByText('8', { exact: true }).waitFor()
   await b.locator('.award:disabled').first().waitFor()
@@ -147,28 +157,81 @@ try {
       assert([401, 403].includes(res.status), key + ' ' + res.status)
     }
   }
+  const presenter = await fetch(
+    'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=demo',
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: 'mando@ronda.test',
+        password: 'ronda-local',
+        returnSecureToken: true,
+      }),
+    },
+  )
+  const { idToken } = await presenter.json()
+  assert(idToken)
+  for (const [child, value] of [
+    ['strikes', [3, 0]],
+    ['strikes', [0, 3]],
+    ['strikes', [1]],
+    ['strikes', [0, 1, 0]],
+    ['names', ['A', 'B', 'C']],
+    ['names', ['', 'B']],
+    ['timerEnd', Date.now() + 60000],
+  ]) {
+    const res = await fetch(db + path + '/publico/' + child + '.json' + ns + '&auth=' + idToken, {
+      method: 'PUT',
+      body: JSON.stringify(value),
+    })
+    assert([401, 403].includes(res.status), 'Reglas del tablero: ' + child)
+  }
   async function add(page, n) {
-    await page.getByLabel('Sumar al equipo 1').click()
+    await page.getByLabel('Sumar a Equipo 1').click()
     await page.getByLabel('Cantidad').fill(String(n))
     await page.getByText('Aplicar').click()
   }
   await Promise.all([add(a, 20), add(b, 15)])
   await tv.locator('.totals strong').getByText('35', { exact: true }).waitFor()
   console.log('Permisos y concurrencia correctos')
-  const strike = a.getByText('Añadir X')
-  for (let i = 1; i <= 3; i++) {
-    await strike.click()
-    await tv
-      .locator('.strikes .hit')
-      .nth(i - 1)
-      .waitFor()
+  await a.getByLabel('Ajustes').click()
+  await a.getByText('Nombres de equipos').click()
+  await a.locator('dialog').getByLabel('Equipo 1', { exact: true }).fill('Los primos')
+  await a.locator('dialog').getByLabel('Equipo 2', { exact: true }).fill('Las tías')
+  await a.getByText('Guardar nombres').click()
+  await tv.getByText('Las tías', { exact: true }).waitFor()
+  await b.locator('.team-name').first().getByText('Los primos').waitFor()
+  const strikes = a.locator('.strike-add')
+  for (const i of [0, 1, 0, 1]) {
+    await strikes.nth(i).click()
+    await tv.locator('.flash svg').last().waitFor()
   }
-  assert(await strike.isDisabled())
-  await a.locator('.answer button:enabled').first().waitFor()
-  await a.getByLabel('Retirar X').click()
+  await tv.locator('.strikes .hit').nth(3).waitFor()
+  await tv.locator('.flash svg').nth(1).waitFor()
+  assert(await strikes.first().isDisabled())
+  assert(await strikes.last().isDisabled())
+  await a.getByLabel('Quitar X de Los primos').click()
   await tv.locator('.flash').waitFor({ state: 'detached' })
-  await strike.click()
-  await tv.locator('.strikes .hit').nth(2).waitFor()
+  await tv.locator('.t0 .strikes .hit').nth(1).waitFor({ state: 'detached' })
+  assert.equal(await tv.locator('.t1 .strikes .hit').count(), 2)
+  await strikes.first().click()
+  await tv.locator('.t0 .strikes .hit').nth(1).waitFor()
+  await a.getByText('Iniciar 15 s').click()
+  const clock = tv.getByRole('timer')
+  await clock.waitFor()
+  assert([14, 15].includes(Number(await clock.innerText())))
+  await b.getByText(/Detener ·/).click()
+  await clock.waitFor({ state: 'detached' })
+  await a.getByText('Iniciar 15 s').click()
+  await clock.waitFor()
+  await clock.getByText('14', { exact: true }).waitFor()
+  await tv.reload()
+  await tv.getByText('Haz clic para activar el sonido').click()
+  await clock.waitFor()
+  assert(Number(await clock.innerText()) < 15)
+  await tv.getByText('¡Tiempo!').waitFor({ timeout: 18000 })
+  await tv.getByText('¡Tiempo!').waitFor({ state: 'detached' })
+  console.log('Presentación, nombres, X acumuladas y reloj verificados')
   await tv.context().setOffline(true)
   await tv.getByText('Reconectando…').waitFor({ timeout: 30000 })
   const before = await tv.evaluate(() => window.sounds)
@@ -217,7 +280,8 @@ try {
   const reset = (await store(path)).publico
   assert.equal(reset.title, active.publico.title)
   assert.equal(reset.scores[0], 35)
-  assert.equal(reset.strikes, 0)
+  assert.deepEqual(reset.strikes, [0, 0])
+  assert.deepEqual(reset.names, ['Los primos', 'Las tías'])
   await a.getByLabel('Ajustes').click()
   await a.getByText('Nueva partida').click()
   await a.getByText('Confirmar').click()

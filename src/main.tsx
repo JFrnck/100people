@@ -33,8 +33,11 @@ import {
   Trophy,
   ChevronDown,
   Check,
-  CircleX,
+  Timer,
+  Pencil,
 } from 'lucide-react'
+import { defaultNames, maxStrikes, validNames } from './game'
+import { useCountdown } from './clock'
 import { BankPanel, Preview } from './Bank'
 import { TV } from './TV'
 import '@fontsource-variable/outfit/index.css'
@@ -110,9 +113,7 @@ function Login() {
           }}
         >
           <h2>Mando del juego</h2>
-          <p>
-            Entra con tu correo y contraseña para dirigir el juego.
-          </p>
+          <p>Entra con tu correo y contraseña para dirigir el juego.</p>
           <label htmlFor="email">Correo</label>
           <input
             id="email"
@@ -148,7 +149,8 @@ function Login() {
     </Center>
   )
 }
-type Panel = 'bank' | 'settings' | 'link' | 'score' | 'confirm' | 'preview' | 'end' | 'help' | null
+type Panel =
+  'names' | 'bank' | 'settings' | 'link' | 'score' | 'confirm' | 'preview' | 'end' | 'help' | null
 const logout = () => {
   sessionStorage.skipDemo = '1'
   void signOut(auth)
@@ -193,10 +195,29 @@ function AccessHelp({ user }: { user: User }) {
   )
 }
 function Control({ user }: { user: User }) {
-  const { online, denied, game, board: b, bank, busy, message, send, perform } = useConnection()
+  const {
+    online,
+    denied,
+    game,
+    board: b,
+    bank,
+    busy,
+    message,
+    rulesPending,
+    send,
+    perform,
+  } = useConnection()
   const [panel, open] = useState<Panel>(null)
   const [confirm, ask] = useState<{ title: string; description: string; action: Action }>()
   const [selected, select] = useState<{ key: string; question: Question }>()
+  const { seconds, deadline } = useCountdown(b?.timerEnd)
+  const names = b?.names ?? defaultNames
+  const strikes = Array.isArray(b?.strikes) ? b.strikes : [0, 0]
+  const [draftNames, setDraftNames] = useState<[string, string]>(defaultNames)
+  function editNames() {
+    setDraftNames(names)
+    open('names')
+  }
   const [team, setTeam] = useState(0)
   const [sign, setSign] = useState(1)
   const [amount, setAmount] = useState('')
@@ -237,6 +258,26 @@ function Control({ user }: { user: User }) {
     setAmount('')
     open('score')
   }
+  const nameFields = (
+    <div className="name-fields">
+      {draftNames.map((name, i) => (
+        <label key={i}>
+          {defaultNames[i]}
+          <input
+            maxLength={20}
+            required
+            value={name}
+            onChange={(e) => {
+              const next: [string, string] = [...draftNames]
+              next[i] = e.target.value
+              setDraftNames(next)
+            }}
+          />
+        </label>
+      ))}
+      {!validNames(draftNames) && <p>Escribe dos nombres diferentes, de hasta 20 caracteres.</p>}
+    </div>
+  )
   const delta = sign * Number(amount)
   return (
     <div className="shell">
@@ -272,6 +313,12 @@ function Control({ user }: { user: User }) {
           </button>
         </nav>
       </header>
+      {rulesPending && (
+        <p className="rules-notice" role="alert">
+          Para activar nombres, errores por equipo y cronómetro, el organizador debe publicar las
+          reglas nuevas de Firebase.
+        </p>
+      )}
       {b && p ? (
         <>
           <main className="live">
@@ -311,17 +358,17 @@ function Control({ user }: { user: User }) {
                   <button
                     className="award"
                     disabled={disabled || !p.last}
-                    aria-label={p.last ? `Dar ${p.last} puntos al equipo ${i + 1}` : `Equipo ${i + 1}`}
+                    aria-label={p.last ? `Dar ${p.last} puntos a ${names[i]}` : names[i]}
                     onClick={() => send({ type: 'award', team: i })}
                   />
                   <div className="team-name" aria-hidden="true">
                     <Trophy />
-                    Equipo {i + 1}
+                    <b title={names[i]}>{names[i]}</b>
                     {!!p.last && <span>+{p.last}</span>}
                   </div>
                   <div className="counter">
                     <button
-                      aria-label={'Restar al equipo ' + (i + 1)}
+                      aria-label={'Restar a ' + names[i]}
                       disabled={disabled}
                       onClick={() => adjust(i, -1)}
                     >
@@ -331,12 +378,41 @@ function Control({ user }: { user: User }) {
                       {score}
                     </strong>
                     <button
-                      aria-label={'Sumar al equipo ' + (i + 1)}
+                      aria-label={'Sumar a ' + names[i]}
                       disabled={disabled}
                       onClick={() => adjust(i, 1)}
                     >
                       <Plus />
                     </button>
+                  </div>
+                  <div
+                    className="strikes"
+                    role="group"
+                    aria-label={`Errores de ${names[i]}: ${strikes[i]} de 2`}
+                  >
+                    <button
+                      className="strike-add"
+                      aria-label={'Añadir X a ' + names[i]}
+                      disabled={disabled || strikes[i] >= maxStrikes}
+                      onClick={() => send({ type: 'strike', team: i })}
+                    >
+                      Añadir X
+                    </button>
+                    {[1, 2].map((n) => (
+                      <button
+                        key={n}
+                        aria-label={
+                          n === strikes[i]
+                            ? 'Quitar X de ' + names[i]
+                            : 'Error ' + n + ' de ' + names[i]
+                        }
+                        className={n <= strikes[i] ? 'hit' : ''}
+                        disabled={disabled || n !== strikes[i]}
+                        onClick={() => send({ type: 'remove', team: i })}
+                      >
+                        <X />
+                      </button>
+                    ))}
                   </div>
                 </section>
               ))}
@@ -368,33 +444,12 @@ function Control({ user }: { user: User }) {
           <footer>
             <div>
               <button
-                className="red"
-                disabled={disabled || b.strikes === 3}
-                onClick={() => send({ type: 'strike' })}
+                className={seconds ? 'clock running' : 'clock'}
+                disabled={disabled}
+                onClick={() => send({ type: 'timer', end: seconds ? 0 : deadline() })}
               >
-                <CircleX />
-                Añadir X
-              </button>
-              <div className="strikes" aria-label={b.strikes + ' de 3 errores'}>
-                {[1, 2, 3].map((n) => (
-                  <button
-                    key={n}
-                    aria-label={n === b.strikes ? 'Retirar X' : 'Error ' + n}
-                    className={n <= b.strikes ? 'hit' : ''}
-                    disabled={disabled || n !== b.strikes}
-                    onClick={() => send({ type: 'remove' })}
-                  >
-                    <X />
-                  </button>
-                ))}
-              </div>
-              <button
-                className="remove"
-                disabled={!b.strikes || disabled}
-                onClick={() => send({ type: 'remove' })}
-              >
-                <Undo2 />
-                Quitar última
+                <Timer />
+                {seconds ? `Detener · ${seconds} s` : 'Iniciar 15 s'}
               </button>
               <button
                 className="gold"
@@ -455,10 +510,18 @@ function Control({ user }: { user: User }) {
                     ? 'Se conservan los marcadores. Se ocultan las respuestas y se borran las X.'
                     : 'Ambos equipos empiezan con cero puntos.'}
                 </p>
+                {!b && nameFields}
                 <button
-                  disabled={disabled}
+                  disabled={disabled || (!b && !validNames(draftNames))}
                   className="gold"
-                  onClick={() => apply({ type: 'start', ...selected, fresh: false })}
+                  onClick={() =>
+                    apply({
+                      type: 'start',
+                      ...selected,
+                      fresh: false,
+                      names: b ? undefined : draftNames,
+                    })
+                  }
                 >
                   Iniciar ronda
                 </button>
@@ -482,7 +545,7 @@ function Control({ user }: { user: User }) {
                 }}
               >
                 <h2>
-                  {sign > 0 ? 'Sumar' : 'Restar'} · Equipo {team + 1}
+                  {sign > 0 ? 'Sumar' : 'Restar'} · {names[team]}
                 </h2>
                 <label>
                   Cantidad
@@ -572,12 +635,20 @@ function Control({ user }: { user: User }) {
                     <b>Ocultar</b>.
                   </li>
                   <li>
-                    Toca el nombre del equipo que acertó para sumar los puntos de la última
-                    respuesta revelada. Si te equivocas, toca <b>Deshacer</b> y elige el otro equipo.
+                    Toca el marcador del equipo que acertó para sumar los puntos de la última
+                    respuesta revelada. Si te equivocas, toca <b>Deshacer</b> y elige el otro
+                    equipo.
                   </li>
-                  <li>Usa <b>+</b> o <b>−</b> para ajustar una cantidad a mano.</li>
                   <li>
-                    Si fallan, toca <b>Añadir X</b>. Toca la última X roja para quitarla.
+                    Usa <b>+</b> o <b>−</b> para ajustar una cantidad a mano.
+                  </li>
+                  <li>
+                    Si fallan, toca <b>Añadir X</b> en su equipo. Cada equipo tiene dos X por ronda.
+                    Toca la última X roja para quitarla.
+                  </li>
+                  <li>
+                    Toca <b>Iniciar 15 s</b> cuando necesiten reunirse. Puedes detener la cuenta y
+                    volver a iniciarla.
                   </li>
                   <li>
                     Toca <b>Siguiente</b> y revisa la pregunta antes de iniciar otra ronda.
@@ -588,9 +659,39 @@ function Control({ user }: { user: User }) {
                 </button>
               </>
             )}
+            {panel === 'names' && (
+              <form
+                onSubmit={(event) => {
+                  event.preventDefault()
+                  if (validNames(draftNames)) apply({ type: 'names', names: draftNames })
+                }}
+              >
+                <h2>Nombres de equipos</h2>
+                {nameFields}
+                <button
+                  className="gold"
+                  disabled={
+                    disabled ||
+                    !validNames(draftNames) ||
+                    draftNames.every((n, i) => n.trim() === names[i])
+                  }
+                >
+                  Guardar nombres
+                </button>
+                <button type="button" onClick={close}>
+                  Cancelar
+                </button>
+              </form>
+            )}
             {panel === 'settings' && (
               <>
                 <h2>Ajustes</h2>
+                {b && (
+                  <button onClick={editNames}>
+                    <Pencil />
+                    Nombres de equipos
+                  </button>
+                )}
                 <button onClick={() => open('help')}>Cómo jugar</button>
                 {b && (
                   <>

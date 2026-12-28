@@ -203,7 +203,7 @@
           }
         },
         "publico": {
-          ".validate": "newData.hasChildren(['round','rev','title','strikes','volume','muted','scores','effect'])",
+          ".validate": "newData.hasChildren(['round','rev','title','strikes','names','volume','muted','scores','effect'])",
           "round": {
             ".validate": "newData.isString() && newData.val().length <= 80 && newData.val().matches(/.*[^ ].*/)"
           },
@@ -214,7 +214,16 @@
             ".validate": "newData.isString() && newData.val().length <= 160 && newData.val().matches(/.*[^ ].*/)"
           },
           "strikes": {
-            ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 3"
+            "0": {
+              ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 2"
+            },
+            "1": {
+              ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 2"
+            },
+            ".validate": "newData.hasChildren(['0','1'])",
+            "$other": {
+              ".validate": false
+            }
           },
           "volume": {
             ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 100"
@@ -255,7 +264,22 @@
               }
             }
           },
-          ".read": true
+          ".read": true,
+          "names": {
+            "0": {
+              ".validate": "newData.isString() && newData.val().length <= 20 && newData.val().matches(/.*[^ ].*/)"
+            },
+            "1": {
+              ".validate": "newData.isString() && newData.val().length <= 20 && newData.val().matches(/.*[^ ].*/)"
+            },
+            ".validate": "newData.hasChildren(['0','1'])",
+            "$other": {
+              ".validate": false
+            }
+          },
+          "timerEnd": {
+            ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() > 0 && newData.val() <= now + 20000"
+          }
         },
         "$other": {
           ".validate": false

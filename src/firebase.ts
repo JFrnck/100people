@@ -11,7 +11,9 @@ import {
   goOnline,
 } from 'firebase/database'
 import { useEffect, useRef, useState } from 'react'
-import { reduce, type Action, type Game, type Bank, type Board } from './game'
+import { defaultNames, reduce, type Action, type Game, type Bank, type Board } from './game'
+
+class RulesPending extends Error {}
 
 const env = import.meta.env
 export const local =
@@ -65,12 +67,16 @@ export function useConnection(publicOnly = false) {
   const pending = useRef(false)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
+  const [rulesPending, setRulesPending] = useState(false)
   useEffect(() => {
     let sequence = 0
     const path = publicOnly ? ref(db, 'partidas/' + room + '/publico') : gameRef
     const fail = () => setDenied(true)
     function paint(data: any, initial = false) {
-      if (!publicOnly) setGame(data)
+      if (!publicOnly) {
+        setGame(data)
+        if (Array.isArray(data?.publico?.strikes)) setRulesPending(false)
+      }
       const next = publicOnly ? data : data?.publico
       setBoard((old) => {
         if (old && next && old.rev >= next.rev) return old
@@ -130,8 +136,12 @@ export function useConnection(publicOnly = false) {
     try {
       await work()
       setMessage('Guardado')
-    } catch {
-      setMessage('No se pudo guardar. Revisa la sala.')
+    } catch (error) {
+      setMessage(
+        error instanceof RulesPending
+          ? 'Actualiza las reglas de Firebase'
+          : 'No se pudo guardar. Revisa la sala.',
+      )
     } finally {
       pending.current = false
       setBusy(false)
@@ -150,18 +160,47 @@ export function useConnection(publicOnly = false) {
       rev: board?.rev ?? 0,
     }
     return perform(async () => {
-      const result = await runTransaction(
-        gameRef,
-        (current: Game | null) => {
-          if (!current && op.expected) return
-          const next = reduce(current, op)
-          return next === current ? undefined : next
-        },
-        { applyLocally: false },
-      )
+      // Durante la publicación de las reglas, los mandos pueden seguir manejando la partida anterior.
+      const commit = (legacy = false) =>
+        runTransaction(
+          gameRef,
+          (current: Game | null) => {
+            if (!current && op.expected) return
+            const next = reduce(current, op)
+            if (!next || next === current) return
+            if (!legacy) return next
+            if (current && Array.isArray(current.publico.strikes)) return
+            const { names, strikes, timerEnd, ...legacyBoard } = next.publico
+            const errors = current?.publico.strikes
+            return {
+              privado: next.privado,
+              publico: {
+                ...legacyBoard,
+                strikes:
+                  current && current.publico.round === legacyBoard.round && typeof errors === 'number'
+                    ? errors
+                    : 0,
+              },
+            }
+          },
+          { applyLocally: false },
+        )
+      const result = await commit().catch((error) => {
+        if (!/permission.denied/i.test(String(error)) || Array.isArray(board?.strikes)) throw error
+        setRulesPending(true)
+        if (
+          ['strike', 'remove', 'names', 'timer'].includes(action.type) ||
+          (action.type === 'start' &&
+            action.names &&
+            action.names.some((n, i) => n !== defaultNames[i]))
+        ) {
+          throw new RulesPending()
+        }
+        return commit(true)
+      })
       if (!result.committed && !result.snapshot.val()?.privado?.recent?.includes(op.id))
         throw Error()
     })
   }
-  return { online, denied, board, game, bank, busy, message, send, perform }
+  return { online, denied, board, game, bank, busy, message, rulesPending, send, perform }
 }
