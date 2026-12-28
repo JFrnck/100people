@@ -1073,26 +1073,49 @@ label {
   color: #ff3755;
   filter: drop-shadow(0 0 6px #ff152c99);
 }
-.countdown {
-  display: grid;
-  place-items: center;
-  font: 800 1.22vw/1 var(--font);
-  color: var(--gold);
-  text-align: center;
-}
-.countdown svg {
+.totals .trophy {
   height: 4vw;
   width: 4vw;
+  color: var(--gold);
+}
+.countdown {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--gold);
+  background: radial-gradient(circle, #203e91, #080f28 72%);
+  font: 900 52vmin/1 var(--font);
+}
+.countdown.urgent {
+  color: #ff6a70;
+  background: radial-gradient(circle, #671934, #100921 72%);
+}
+.countdown svg {
+  position: absolute;
+  width: 94vmin;
+  height: 94vmin;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 4;
+  filter: drop-shadow(0 0 1vmin color-mix(in srgb, currentColor 40%, transparent));
 }
 .countdown b {
-  font-size: min(5.6vw, 10vh);
   font-variant-numeric: tabular-nums;
+  text-shadow: 0 1vmin 0 #0005;
 }
-.countdown.urgent b {
-  color: #ff6a70;
+.countdown span {
+  font-size: 21vmin;
 }
-.countdown span:only-child {
-  font-size: 3vw;
+@media (prefers-reduced-motion: no-preference) {
+  .countdown b {
+    animation: pulse-number 300ms ease-out;
+  }
+  @keyframes pulse-number {
+    from {
+      transform: scale(0.9);
+    }
+  }
 }
 .flash {
   position: absolute;

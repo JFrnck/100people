@@ -1,6 +1,6 @@
 import { useLayoutEffect, useEffect, useRef, useState } from 'react'
 import { Volume2, VolumeX, X, Trophy } from 'lucide-react'
-import { defaultNames, positions, type Board } from './game'
+import { defaultNames, positions, thinkTime, type Board } from './game'
 import { room, useConnection } from './firebase'
 import { useCountdown } from './clock'
 import { Logo } from './main'
@@ -21,6 +21,38 @@ function sound(ctx: AudioContext, error: boolean, volume: number) {
   osc.start()
   osc.stop(t + 0.51)
 }
+
+function Countdown({ seconds }: { seconds: number }) {
+  const ticks = thinkTime / 1000
+  return (
+    <div className={'countdown' + (seconds <= 5 ? ' urgent' : '')}>
+      {seconds ? (
+        <>
+          <svg viewBox="0 0 100 100" aria-hidden="true">
+            {Array.from({ length: ticks }, (_, i) => (
+              <circle
+                key={i}
+                cx="50"
+                cy="50"
+                r="46"
+                pathLength={ticks}
+                strokeDasharray={`0.88 ${ticks - 0.88}`}
+                transform={`rotate(${-90 + ((i + 0.06) * 360) / ticks} 50 50)`}
+                opacity={i < seconds ? 1 : 0.13}
+              />
+            ))}
+          </svg>
+          <b role="timer" key={seconds}>
+            {seconds}
+          </b>
+        </>
+      ) : (
+        <span>¡Tiempo!</span>
+      )}
+    </div>
+  )
+}
+
 export function TV() {
   const { board: b, online } = useConnection(true)
   const audio = useRef<AudioContext | null>(null)
@@ -28,20 +60,50 @@ export function TV() {
   const [flash, show] = useState<number | null>(null)
   const [intro, playIntro] = useState(false)
   const video = useRef<HTMLVideoElement>(null)
-  const { seconds, expired } = useCountdown(b?.timerEnd)
+  const { seconds, expired, localEnd } = useCountdown(b?.timerEnd)
+  const [track, setTrack] = useState<AudioBuffer | null>(null)
+  const volume = b?.muted || sessionStorage['silent-' + room] === '1' ? 0 : (b?.volume ?? 90) / 100
   const strikes = Array.isArray(b?.strikes) ? b.strikes : [0, 0]
   const names = b?.names ?? defaultNames
   const [unlock, prompt] = useState(entered && sessionStorage['silent-' + room] !== '1')
+  const playingUntil = entered && !intro && seconds && !unlock ? localEnd : 0
   const prev = useRef<Board | null>(null)
   const timer = useRef<number | undefined>(undefined)
   function enable() {
-    const ctx = (audio.current ??= new AudioContext())
+    if (!audio.current) {
+      const context = new AudioContext()
+      audio.current = context
+      fetch('/cuenta-15.mp3')
+        .then((res) => res.arrayBuffer())
+        .then((data) => context.decodeAudioData(data))
+        .then(setTrack)
+        .catch(() => console.warn('No se pudo cargar el audio de la cuenta regresiva.'))
+    }
+    const ctx = audio.current
     ctx
       .resume()
       .then(() => prompt(false))
       .catch(() => prompt(true))
     return ctx
   }
+  useEffect(() => {
+    const ctx = audio.current
+    if (!ctx || !track || !playingUntil || !volume) return
+    // La voz y la música comparten una pista. Al reconectar, saltamos al tiempo de la sala.
+    const elapsed = (Date.now() + thinkTime - playingUntil) / 1000
+    if (elapsed >= track.duration) return
+    const source = ctx.createBufferSource()
+    const gain = ctx.createGain()
+    source.buffer = track
+    gain.gain.value = volume
+    source.connect(gain).connect(ctx.destination)
+    source.start(ctx.currentTime + Math.max(0, -elapsed), Math.max(0, elapsed))
+    return () => {
+      source.stop()
+      source.disconnect()
+      gain.disconnect()
+    }
+  }, [playingUntil, track, volume])
   useEffect(() => {
     if (!entered || !unlock) return
     const resume = () => {
@@ -79,11 +141,11 @@ export function TV() {
       clearTimeout(timer.current)
       timer.current = window.setTimeout(() => show(null), 800)
     }
-    if (!b.muted && b.volume && sessionStorage['silent-' + room] !== '1') {
-      if (audio.current?.state === 'running') sound(audio.current, error, b.volume / 100)
+    if (volume) {
+      if (audio.current?.state === 'running') sound(audio.current, error, volume)
       else prompt(true)
     }
-  }, [b, entered, online, intro])
+  }, [b, entered, online, intro, volume])
   useEffect(() => {
     if (video.current) video.current.volume = (b?.volume ?? 90) / 100
   }, [b?.volume, intro])
@@ -232,19 +294,9 @@ export function TV() {
             </strong>
           </div>
         ))}
-        <div className={'countdown' + (seconds <= 5 ? ' urgent' : '')}>
-          {seconds ? (
-            <>
-              <span>Tiempo para pensar</span>
-              <b role="timer">{seconds}</b>
-            </>
-          ) : expired ? (
-            <span>¡Tiempo!</span>
-          ) : (
-            <Trophy />
-          )}
-        </div>
+        <Trophy className="trophy" />
       </div>
+      {(seconds > 0 || expired) && <Countdown seconds={seconds} />}
       {!online ? (
         <small>Reconectando…</small>
       ) : (

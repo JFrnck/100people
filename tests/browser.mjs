@@ -57,6 +57,14 @@ try {
   })
   await tv.addInitScript(() => {
     window.sounds = 0
+    window.counts = []
+    const play = AudioBufferSourceNode.prototype.start
+    AudioBufferSourceNode.prototype.start = function (when, offset) {
+      window.counts.push({ duration: this.buffer.duration, offset, stopped: false })
+      const count = window.counts.at(-1)
+      this.onended = () => (count.stopped = true)
+      return play.call(this, when, offset)
+    }
     const start = OscillatorNode.prototype.start
     OscillatorNode.prototype.start = function (...args) {
       window.sounds++
@@ -220,8 +228,18 @@ try {
   const clock = tv.getByRole('timer')
   await clock.waitFor()
   assert([14, 15].includes(Number(await clock.innerText())))
+  assert(
+    await tv.locator('.countdown').evaluate((el) => {
+      const ring = el.querySelector('svg').getBoundingClientRect()
+      return el.clientWidth === innerWidth && el.clientHeight === innerHeight &&
+        ring.width === ring.height && ring.height > Math.min(innerWidth, innerHeight) * 0.9
+    }),
+  )
+  await tv.waitForFunction(() => window.counts.length === 1)
+  assert(Math.abs((await tv.evaluate(() => window.counts[0].duration)) - 15) < 0.1)
   await b.getByText(/Detener ·/).click()
   await clock.waitFor({ state: 'detached' })
+  await tv.waitForFunction(() => window.counts[0].stopped)
   await a.getByText('Iniciar 15 s').click()
   await clock.waitFor()
   await clock.getByText('14', { exact: true }).waitFor()
@@ -229,6 +247,9 @@ try {
   await tv.getByText('Haz clic para activar el sonido').click()
   await clock.waitFor()
   assert(Number(await clock.innerText()) < 15)
+  await tv.waitForFunction(() => window.counts[0]?.offset >= 0.9)
+  await tv.locator('.countdown.urgent').waitFor({ timeout: 12000 })
+  assert.equal(await tv.evaluate(() => window.counts.length), 1)
   await tv.getByText('¡Tiempo!').waitFor({ timeout: 18000 })
   await tv.getByText('¡Tiempo!').waitFor({ state: 'detached' })
   console.log('Presentación, nombres, X acumuladas y reloj verificados')

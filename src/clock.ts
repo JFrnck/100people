@@ -39,5 +39,10 @@ export function useCountdown(end?: number) {
     Math.min(thinkTime / 1000, Math.ceil(((end ?? 0) - now - offset) / 1000)),
   )
   const expired = !!end && seconds === 0 && end + 2000 > now + offset
-  return { seconds, expired, deadline: () => Math.round(Date.now() + offset + thinkTime) }
+  return {
+    seconds,
+    expired,
+    localEnd: end ? end - offset : 0,
+    deadline: () => Math.round(Date.now() + offset + thinkTime),
+  }
 }
