@@ -105,3 +105,79 @@
     gap: 4px;
   }
 }
+.sound-heading, .instant-list article > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.sound-heading .gold {
+  padding-inline: 12px;
+  font-size: 14px;
+}
+.instant-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(142px, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+.instant-list article {
+  border: 1px solid #719efa82;
+  background: #10265a;
+  border-radius: 16px;
+  text-align: center;
+  padding: 12px 4px 4px;
+}
+.instant-list h3 {
+  font: 750 18px/1.2 var(--font);
+  overflow-wrap: anywhere;
+  margin: 0 4px 12px;
+  color: var(--gold);
+}
+.instant-list iframe {
+  display: block;
+  margin: auto;
+  border: none;
+  border-radius: 9px;
+  background: white;
+  color-scheme: light;
+}
+.instant-list article > div {
+  margin-top: 6px;
+  border-top: 1px solid #719efa44;
+}
+.instant-list article :is(button, a) {
+  padding: 0;
+  flex: 1;
+  background: transparent;
+  border: none;
+  color: #c6dcff;
+}
+.instant-list button:last-child {
+  color: #ff99a8;
+}
+.instant-list svg {
+  width: 17px;
+}
+.instant-editor input {
+  font-size: 16px;
+}
+.instant-editor p {
+  margin-bottom: 12px;
+}
+.sounds .sound-bar {
+  z-index: 2;
+}
+@media (max-width: 520px) {
+  .sound-target:has(button:nth-child(3)) button {
+    flex-direction: column;
+    gap: 3px;
+    min-height: 58px;
+    font-size: clamp(12px, 3.4vw, 15px);
+    padding: 0;
+    min-width: 0;
+  }
+  .instant-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+}

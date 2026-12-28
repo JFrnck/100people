@@ -242,7 +242,7 @@ function Control({ user }: { user: User }) {
   if (soundPanel)
     return (
       <Suspense fallback={<div role="status">Cargando sonidos…</div>}>
-        <Sounds online={online} board={b} />
+        <Sounds uid={user.uid} online={online} board={b} />
       </Suspense>
     )
   const list = Object.entries(bank).sort(([, a], [, b]) => a.order - b.order)
